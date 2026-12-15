@@ -8,14 +8,41 @@
 <!-- style.css is the shared Realtime Weather look, copied into this folder. Add your own styles below it. -->
 <link rel="stylesheet" href="style.css">
 <style>
-  #belief { text-align: center; padding: 28px 16px; }
-  #belief .ask { font-size: 22px; font-weight: 600; margin: 0 0 16px; }
-  #belief button { font-size: 17px; padding: 8px 16px; margin: 4px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
-  .controls .main { font-size: 18px; padding: 8px 20px; font-weight: 600; }
-  #spec-skies section { margin-top: 32px; }
-  #spec-skies h3 { margin-bottom: 4px; }
-  .result { font-size: 18px; }
+  /* Buttons: thin outline on the page colour, everywhere on this page. */
+  button { font: inherit; font-size: 15px; background: transparent; color: var(--fg); border: 1px solid var(--fg); border-radius: 0; padding: 6px 14px; cursor: pointer; }
+  button:hover:not(:disabled) { background: var(--soft); }
+  button[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--fg); }
+  button[aria-pressed="true"]::before { content: "✓ "; }
+  button:disabled { opacity: .35; cursor: default; }
+  input[type="range"] { accent-color: var(--fg); vertical-align: middle; }
+  /* Thinner frames. */
+  canvas, .note { border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent); }
+  #belief { border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent); padding: 12px 14px; margin: 6px 0 10px; }
+  #belief .ask { font-weight: 600; margin: 0 0 8px; max-width: none; }
+  #belief p { max-width: none; margin: 4px 0; }
+  #belief-ask button { margin: 2px 2px 2px 0; }
+  .key { display: flex; flex-wrap: wrap; gap: 6px 24px; font-size: 15px; max-width: none; }
+  .dot { display: inline-block; width: .75em; height: .75em; border-radius: 50%; margin-right: 6px; vertical-align: baseline; }
+  .dot.real { background: #2a78d6; } .dot.spec { background: var(--fg); }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; max-width: none; }
+  .controls .main { font-size: 18px; padding: 10px 24px; font-weight: 600; }
+  /* The two skies side by side, wider than the text column when the screen allows. */
+  #spec-skies { max-width: none; width: min(calc(100vw - 32px), 1500px); position: relative; left: 50%; transform: translateX(-50%); }
+  #spec-skies > :not(.pair) { margin-left: max(0px, calc((min(100vw - 32px, 1500px) - 68rem) / 2 + 16px)); }
+  .pair { display: grid; grid-template-columns: 1fr; gap: 10px 24px; }
+  #rite-head { order: 1; } #spec-rite { order: 2; } #rite-foot { order: 3; } #seed-head { order: 4; margin-top: 24px; } #spec-seed { order: 5; } #seed-foot { order: 6; }
+  @media (min-width: 900px) {
+    .pair { grid-template-columns: 1fr 1fr; }
+    .pair > * { order: 0 !important; } #seed-head { margin-top: 0; }
+  }
+  .pair h3 { font-size: 20px; margin: 0 0 4px; }
+  .pair p { max-width: none; }
+  .bars { display: grid; grid-template-columns: max-content 1fr 6em; gap: 6px 12px; align-items: center; margin: 6px 0 8px; font-size: 15px; }
+  .bar { height: 14px; border: 1px solid color-mix(in srgb, var(--fg) 35%, transparent); }
+  .bar span { display: block; width: 0; height: 100%; background: var(--fg); transition: width .4s ease; }
+  .bar.real span { background: #2a78d6; }
+  .bars .num { font-variant-numeric: tabular-nums; }
+  #cmp-say { font-size: 18px; font-weight: 600; }
 </style>
 </head>
 <body>
@@ -34,62 +61,80 @@
 
 <h1>Two asks at Daegwallyeong</h1>
 
-<p class="lede">In the 2025 drought, Gangneung asked the sky for rain twice: with a rite at the Daegwallyeong shrine on 23 August, and with cloud seeding aircraft from 26 August. Heavy rain came on 13 September. Who made it happen?</p>
+<p class="lede">In the 2025 drought, Gangneung tried two ways to get rain: a rite at the Daegwallyeong shrine on 23 August, and cloud seeding aircraft from 26 August. Heavy rain came on 13 September. Who made it happen?</p>
 <p class="muted small">23 · Audrey Doh · started 2026-11-02 · research in progress</p>
 
-<div class="note" id="belief">
-  <div id="belief-ask">
-    <p class="ask">First: how much do you believe a rain rite can bring rain?</p>
-    <p><button type="button" data-belief="none">Not at all</button><button type="button" data-belief="little">A little</button><button type="button" data-belief="quite">Quite a lot</button><button type="button" data-belief="fully">Completely</button></p>
-    <p class="muted small">Your answer shapes the page. It stays in this browser.</p>
+<div id="spec-skies">
+<p class="small" style="max-width:44rem">Each dot is <strong>one real day</strong> (late summer, 1940–2024). The further right it lands, the <strong>more rain fell in the three weeks after it</strong>.</p>
+<p class="key"><span><span class="dot real"></span>Blue: what really happened (the same in both)</span> <span><span class="dot spec"></span>White: the same days, if the rite or seeding had worked</span></p>
+
+<div class="pair">
+<div class="head" id="rite-head">
+  <h3>If the rite worked</h3>
+  <div id="belief">
+    <div id="belief-ask">
+      <p class="ask">How much do you believe a rain rite can bring rain?</p>
+      <p><button type="button" data-belief="none">Not at all</button> <button type="button" data-belief="little">A little</button> <button type="button" data-belief="quite">Quite a lot</button> <button type="button" data-belief="fully">Completely</button></p>
+      <p class="muted small">Your answer changes this graph. It is not sent anywhere.</p>
+    </div>
+    <p id="belief-said" class="small" hidden><span id="spec-rite-lead"></span> <button type="button" id="belief-again">Answer differently</button></p>
   </div>
-  <p id="belief-said" class="small" hidden>You said: <strong id="belief-answer"></strong>. <button type="button" id="belief-again">Answer differently</button></p>
+  <p class="small" style="margin:0"><label for="spec-power">How strong is the rite?</label> <input type="range" id="spec-power" min="0" max="50" step="1" value="10"> <span id="spec-power-out">10 %</span></p>
+</div>
+<div class="head" id="seed-head">
+  <h3>If seeding worked</h3>
+  <p class="small">Aircraft can only seed clouds that are already raining. Its strength comes from the agencies’ own figures, not from your answer.</p>
+</div>
+<canvas id="spec-rite" width="1800" height="1300" role="img" aria-label="Drops leave the shrine on a map of Daegwallyeong and Gangneung, bounce off flippers turned to each day's wind, and pile up by rain on a strip at the foot: the record in blue behind, an imagined pile for a world where the rite raises the chance of rain.">The record and an imagined sky in which the rite worked, over the map of Daegwallyeong.</canvas>
+<canvas id="spec-seed" width="1800" height="1300" role="img" aria-label="Drops leave an approximate flight area over Gangneung on a map of Daegwallyeong, bounce off flippers turned to each day's wind, and pile up by rain on a strip at the foot: the record in blue behind, an imagined pile for a world where seeding adds rain on cloudy, rainy days.">The record and an imagined sky in which seeding worked, over the map of Daegwallyeong.</canvas>
+<div class="foot" id="rite-foot">
+  <p class="small muted">Chance of a day of 50 mm or more within three weeks</p>
+  <div class="bars">
+    <span><span class="dot real"></span>Really</span><span class="bar real"><span id="cmp-rite-real-bar"></span></span><span class="num" id="cmp-rite-real"></span>
+    <span><span class="dot spec"></span>If the rite worked</span><span class="bar"><span id="cmp-rite-bar"></span></span><span class="num" id="cmp-rite"></span>
+  </div>
+</div>
+<div class="foot" id="seed-foot">
+  <p class="small muted">Chance of a day of 50 mm or more within three weeks</p>
+  <div class="bars">
+    <span><span class="dot real"></span>Really</span><span class="bar real"><span id="cmp-seed-real-bar"></span></span><span class="num" id="cmp-seed-real"></span>
+    <span><span class="dot spec"></span>If seeding worked</span><span class="bar"><span id="cmp-seed-bar"></span></span><span class="num" id="cmp-seed"></span>
+  </div>
+</div>
 </div>
 
-<div id="spec-skies" class="full" hidden>
-<p>Every falling drop is <strong>a real day</strong> of late summer at the pass, 1940–2024. It lands at the most rain that fell in the three weeks after it. <span style="color:#2a78d6"><strong>Blue</strong></span> is what the weather did. <strong>Black</strong> is the same three weeks in a world where the ask worked.</p>
-<p class="controls small"><button type="button" class="main" id="spec-act" disabled>Drop 2025</button> <button type="button" id="spec-dry" aria-pressed="false">Only days as dry as 2025</button> <button type="button" id="spec-roll">Roll again</button></p>
-
-<section id="sky-rite">
-<h3>If the rite worked</h3>
-<p id="spec-rite-lead"></p>
-<p class="small"><label for="spec-power">Power of the rite</label> <input type="range" id="spec-power" min="0" max="50" step="1" value="10"> <span id="spec-power-out">10 %</span></p>
-<canvas id="spec-rite" class="full" width="1800" height="1300" role="img" aria-label="Drops leave the shrine on a map of Daegwallyeong and Gangneung, bounce off flippers turned to each day's wind, and pile up by rain on a strip at the foot: the record in blue behind, a speculative pile in black for a world where the rite raises the chance of rain.">The record and a speculative sky in which the rite worked, over the map of Daegwallyeong.</canvas>
-<p id="spec-rite-out" class="result"></p>
-</section>
-
-<section id="sky-seed">
-<h3>If seeding worked</h3>
-<p id="spec-seed-lead"></p>
-<canvas id="spec-seed" class="full" width="1800" height="1300" role="img" aria-label="Drops leave an approximate flight area over Gangneung on a map of Daegwallyeong, bounce off flippers turned to each day's wind, and pile up by rain on a strip at the foot: the record in blue behind, a speculative pile in black for a world where seeding adds rain on cloudy, rainy days.">The record and a speculative sky in which seeding worked, over the map of Daegwallyeong.</canvas>
-<p id="spec-seed-out" class="result"></p>
-</section>
+<p class="controls" style="margin-top:28px"><button type="button" class="main" id="spec-act" disabled>Drop 2025</button> <span id="spec-status" class="small muted"></span></p>
+<div aria-live="polite">
+  <p id="cmp-say"></p>
+  <p id="cmp-2025"></p>
+</div>
+<p class="controls small"><button type="button" id="spec-dry" aria-pressed="false">Only days as dry as 2025</button> <button type="button" id="spec-roll">Roll the dice again</button></p>
 </div>
 
-<p class="question">The sky happens once. A cause is not observed; it is assembled from choices.</p>
+<p class="question">Weather happens only once, so no one can prove what caused it.</p>
 
 <details>
 <summary>How this works</summary>
-<p><strong>The drops.</strong> Each drop is a day between 16 August and 8 September, in one of the years 1940–2024. It leaves from the shrine (rite) or the flight area (seeding), bounces off flippers turned to that day’s real wind, and lands on the strip at the largest day of rain in the three weeks that followed. Where it lands is rain, not place. The bounces are drawn, not a physical model of rain.</p>
-<p><strong>If the rite worked.</strong> No one has measured what a rite does, so here it does what people ask of it: it makes rain more likely. On each of the 21 days, a dry day turns rainy with the chance on the slider, and takes the rain of a real rainy day from the same season; a day that was already rainy gets that much more.</p>
-<p><strong>If seeding worked.</strong> Aircraft can only seed clouds that are already there, so the speculative flights go up only on days with rain already falling and cloud of 60 % or more: up to six such days in the two weeks after the ask, one or two hours each, as in 2025. Each flight day gains between 10 % of its rain (the Korea Meteorological Administration’s figure) and 1 mm per hour of flying (the National Institute of Meteorological Sciences’), at most 8.5 mm, the institute’s best day in 2020–2024. A clear day gains nothing.</p>
-<p><strong>Only days as dry as 2025.</strong> Rites are held in droughts, and dry weather tends to stay dry. After an ordinary late-summer day, a day of 50 mm or more comes within three weeks about one time in two. After a day as dry as 23 August 2025, under one time in three. The button keeps just those days, so the 2025 asks are compared with days like theirs.</p>
-<p><strong>Your answer</strong> sets the rite’s starting power (0, 5, 15 or 40 %), which sky comes first and which pile is drawn strongest. It never changes the record.</p>
-<p><strong>Roll again</strong> rolls the speculative skies again. Every roll comes out differently: the chance is in the speculation; the weather underneath is real.</p>
+<p><strong>The drops.</strong> Each drop is a day between 16 August and 8 September, in one of the years 1940–2024. It leaves from the shrine (rite) or the flight area (seeding), bounces off flippers turned to that day’s real wind, and lands on the strip at the largest day of rain in the three weeks that followed. Left to right shows the amount of rain, not a location on the map. The bounces are drawn, not a physical model of rain.</p>
+<p><strong>If the rite worked.</strong> No one has measured a rite’s effect. Here we assume it makes rain more likely. On each of the 21 days, a dry day turns rainy with the chance on the slider, and takes the rain of a real rainy day from the same season; a day that was already rainy gets that much more.</p>
+<p><strong>If seeding worked.</strong> Aircraft can only seed clouds that are already there, so the imagined flights go up only on days with rain already falling and cloud of 60 % or more: up to six such days in the two weeks after the start, one or two hours each, as in 2025. Each flight day gains between 10 % of its rain (the Korea Meteorological Administration’s figure) and 1 mm per hour of flying (the National Institute of Meteorological Sciences’), at most 8.5 mm, the institute’s best day in 2020–2024. A clear day gains nothing.</p>
+<p><strong>Only days as dry as 2025.</strong> Rites are held in droughts, and dry weather tends to stay dry. After an ordinary late-summer day, a day of 50 mm or more comes within three weeks about half the time. After a day as dry as 23 August 2025, less than a third of the time. The button keeps just those days, so the 2025 rite and flights are compared with days like theirs.</p>
+<p><strong>Your answer</strong> sets the rite’s starting power (0, 5, 15 or 40 %), and which pile is drawn strongest. It never changes the record.</p>
+<p><strong>Roll the dice again</strong> rolls the imagined skies again. Every roll comes out differently. The rolls are random. The weather data is real.</p>
 </details>
 
-<p class="small"><a href="archive.html">Archive</a>: eight other cases of asking the sky, the 2025 timeline, the wind over the pass, one day of rain drop by drop, seventy-two skies and the methods.</p>
+<p class="small"><a href="archive.html">Archive</a>: eight other cases of asking the sky, the 2025 timeline, the wind over the pass, 13 September hour by hour, 72 ways to define “rain after the rite”, and the methods.</p>
 
 <h2>Sources and limits</h2>
 <ul class="small">
   <li><strong>Reanalysed:</strong> the record (blue), each day’s rain and cloud cover, the rain in the 60 days before it, and the wind that turns the flippers. ERA5 (Copernicus Climate Change Service) for the 25 km cell over the pass, through the <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo Historical Weather API</a>, CC BY 4.0. Scripts: <code>tools/galton.py</code>, <code>tools/days.py</code>. It is not the rain measured in Gangneung.</li>
   <li><strong>Interpretive and modelled:</strong> the rite’s power, which no one has measured.</li>
   <li><strong>Modelled:</strong> the seeding rules and effects, from the agencies’ own figures (<a href="https://news.sbs.co.kr/news/endPage.do?news_id=N1008251619">SBS, 10 September 2025</a>; Dong-A Ilbo, 4 September 2025), with “seedable” set by this page at rain of 0.1 mm or more and cloud of 60 % or more. In 2025 the reports name flights on 1, 2 and 6 September, all such days.</li>
-  <li><strong>Chance:</strong> the order of the days and every roll of the speculative skies.</li>
+  <li><strong>Chance:</strong> the order of the days and every roll of the imagined skies.</li>
   <li><strong>Cartographic:</strong> contours every 200 m from the Copernicus DEM GLO-90 (Open-Meteo Elevation API); places © OpenStreetMap contributors (ODbL).</li>
-  <li><strong>Interpretive:</strong> rite drops leave from the shrine where the 2025 rite was held; seeding drops leave from an approximate flight area, because the flight paths are not public. The paths and bounces between the flippers are drawn. Neighbouring days often share a storm, which is why some columns stand tall.</li>
+  <li><strong>Interpretive:</strong> rite drops leave from the shrine where the 2025 rite was held; seeding drops leave from an approximate flight area, because the flight paths are not public. The paths and bounces between the flippers are drawn. Days next to each other often share one storm, so some columns are tall.</li>
 </ul>
-<p class="small"><strong>What this page cannot show:</strong> whether the rite or the seeding worked. Weather cannot be run twice; the speculative skies show what each claim would look like, not that it is true. More sources are listed in the <a href="archive.html">archive</a> and the README.</p>
+<p class="small"><strong>What this page cannot show:</strong> whether the rite or the seeding worked. Weather cannot be run twice. The imagined skies show what each claim would look like, not that it is true. More sources are listed in the <a href="archive.html">archive</a> and the README.</p>
 
 <footer class="site-footer">
   <p>Two asks at Daegwallyeong · Audrey Doh · Realtime Weather working group, Weather Commons</p>
