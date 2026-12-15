@@ -15,7 +15,7 @@
 // (mm), not by place: speculative in ink, the record behind in blue.
 //
 // The page first asks how much the viewer believes a rite can bring rain. The answer sets the rite's
-// starting power, which graph comes first, and which pile is drawn strongest. It never changes the
+// starting power and which pile is drawn strongest. It never changes the
 // record. The answer stays in this browser only.
 
 (() => {
@@ -47,10 +47,10 @@ const RITE_DATE = '2025-08-23', FLIGHTS_FROM = '2025-08-26', FLIGHTS_TO = '2025-
 const FLIGHT_AREA = { lon: 128.95, lat: 37.78, rx: 150, ry: 110 };
 
 const BELIEFS = {
-  none:   { label: 'not at all', power: 0,  lead: 'seed', strong: 'record' },
-  little: { label: 'a little', power: 5,  lead: 'seed', strong: 'record' },
-  quite:  { label: 'quite a lot', power: 15, lead: 'rite', strong: 'speculative' },
-  fully:  { label: 'completely', power: 40, lead: 'rite', strong: 'speculative' },
+  none:   { label: 'not at all', power: 0,  strong: 'record' },
+  little: { label: 'a little', power: 5,  strong: 'record' },
+  quite:  { label: 'quite a lot', power: 15, strong: 'speculative' },
+  fully:  { label: 'completely', power: 40, strong: 'speculative' },
 };
 
 let galton, years, terrain, places, pool = [], days = [], queue = [], falling = [], landed = [];
@@ -104,9 +104,9 @@ const seed2025 = () => seedWorld(RITE_DATE, offset(RITE_DATE, FLIGHTS_FROM), off
 
 const memo = f => { const c = new Map(); const m = date => { if (!c.has(date)) c.set(date, f(date)); return c.get(date); }; m.clear = () => c.clear(); return m; };
 const MACHINES = {
-  rite: { model: memo(riteWorld), act: rite2025, out: 'spec-rite-out', name: 'if the rite worked', title: 'If the rite worked',
+  rite: { model: memo(riteWorld), act: rite2025, name: 'if the rite worked', title: 'If the rite worked',
           origin: () => { const s = places.find(p => p.id === 'shrine'); return [mx(s.lon), my(s.lat)]; } },
-  seed: { model: memo(date => seedWorld(date)), act: seed2025, out: 'spec-seed-out', name: 'if seeding worked', title: 'If seeding worked',
+  seed: { model: memo(date => seedWorld(date)), act: seed2025, name: 'if seeding worked', title: 'If seeding worked',
           origin: big => { if (big) return [mx(FLIGHT_AREA.lon), my(FLIGHT_AREA.lat)]; const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random());
             return [mx(FLIGHT_AREA.lon) + Math.cos(a) * r * FLIGHT_AREA.rx, my(FLIGHT_AREA.lat) + Math.sin(a) * r * FLIGHT_AREA.ry]; } },
 };
@@ -123,7 +123,7 @@ Promise.all(['galton', 'days', 'terrain', 'places'].map(n => fetch(`data/${n}.js
     inView = entries.some(e => e.isIntersecting);
     if (inView && belief) go();
   }).observe($('spec-skies'));
-}).catch(err => { $('spec-rite-out').textContent = 'Could not load the data: ' + err.message; });
+}).catch(err => { $('spec-status').textContent = 'Could not load the data: ' + err.message; });
 
 // The map, drawn once per board into an offscreen canvas.
 function drawMap(id) {
@@ -149,7 +149,7 @@ function drawMap(id) {
     g.stroke();
   }
   g.globalAlpha = 1; g.lineWidth = 1;
-  g.fillStyle = ink; g.font = '26px system-ui, sans-serif';
+  g.fillStyle = ink; g.font = '34px system-ui, sans-serif';
   g.globalAlpha = 0.6; g.fillText('East Sea', mx(128.99), my(37.64)); g.globalAlpha = 1;
 
   const halo = (t, x, y) => { g.save(); g.strokeStyle = paper; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeText(t, x, y); g.restore(); g.fillText(t, x, y); };
@@ -336,14 +336,11 @@ function drawMachine(id) {
   g.drawImage(bases[id], 0, 0);
   g.fillStyle = g.strokeStyle = ink;
 
-  // Title and live chances, top left over the map.
-  const halo = (t, x, y) => { g.save(); g.strokeStyle = paper; g.lineWidth = 6; g.lineJoin = 'round'; g.strokeText(t, x, y); g.restore(); g.fillText(t, x, y); };
-  g.textAlign = 'left'; g.font = 'bold 36px system-ui, sans-serif';
-  halo(m.title, 40, 56);
-  g.font = '26px system-ui, sans-serif';
-  g.globalAlpha = specAlpha; halo(`● ${m.name} ${chance(spec)} %`, 40, 100); g.globalAlpha = 1;
-  g.fillStyle = realLine; halo(`● the record ${chance(real)} %`, 40, 136); g.fillStyle = ink;
-  g.globalAlpha = 0.7; halo(`chance of ${HEAVY} mm or more within 3 weeks · piles overlap ${overlap(real, spec)} %`, 40, 172); g.globalAlpha = 1;
+  // Title, top left over the map. The numbers are in the comparison board under the graphs.
+  const halo = (t, x, y) => { g.save(); g.strokeStyle = paper; g.lineWidth = 8; g.lineJoin = 'round'; g.strokeText(t, x, y); g.restore(); g.fillText(t, x, y); };
+  g.textAlign = 'left'; g.font = 'bold 54px system-ui, sans-serif';
+  halo(m.title, 40, 76);
+  g.font = '34px system-ui, sans-serif';
 
   // Flippers, each pointing where the wind blew on the last day that hit it.
   g.lineWidth = 3; g.lineCap = 'round';
@@ -369,9 +366,11 @@ function drawMachine(id) {
   g.textAlign = 'center';
   for (const mm of [0, 50, 100, 150, 200, 250]) {
     g.beginPath(); g.moveTo(xOf(mm), AXIS_Y); g.lineTo(xOf(mm), AXIS_Y + 8); g.stroke();
-    g.fillText(mm === MAX_MM ? '250+' : `${mm}`, xOf(mm), AXIS_Y + 34);
+    g.fillText(mm === MAX_MM ? '250+ mm' : `${mm}`, Math.min(xOf(mm), RIGHT - 50), AXIS_Y + 40);
   }
-  g.fillText('most rain in one day, in the 3 weeks after each day', W / 2, AXIS_Y + 70);
+  g.textAlign = 'left'; g.fillText('← less rain', LEFT, AXIS_Y + 80);
+  g.textAlign = 'right'; g.fillText('more rain →', RIGHT, AXIS_Y + 80);
+  g.textAlign = 'center'; g.globalAlpha = 0.7; g.fillText('most rain in one day, within 3 weeks', W / 2, AXIS_Y + 80); g.globalAlpha = 1;
   g.save(); g.setLineDash([3, 6]); g.globalAlpha = 0.5;
   g.beginPath(); g.moveTo(xOf(HEAVY), STRIP + 10); g.lineTo(xOf(HEAVY), AXIS_Y); g.stroke(); g.restore();
 
@@ -384,8 +383,10 @@ function drawMachine(id) {
     g.strokeStyle = ink; g.beginPath(); g.arc(xOf(s), top, 12, 0, 2 * Math.PI); g.stroke();
     g.beginPath(); g.moveTo(xOf(s), top + 14); g.lineTo(xOf(s), AXIS_Y); g.stroke();
     g.lineWidth = 1; g.textAlign = 'left';
-    g.fillStyle = realLine; halo(`2025 as it fell, ${r.toFixed(1)} mm`, xOf(Math.max(r, s)) + 22, top + 58);
-    g.fillStyle = ink; halo(`2025 ${m.name}, ${s.toFixed(1)} mm`, xOf(Math.max(r, s)) + 22, top + 8);
+    g.font = 'bold 36px system-ui, sans-serif';
+    g.fillStyle = realLine; halo(`2025 really: ${r.toFixed(1)} mm`, xOf(Math.max(r, s)) + 22, top + 58);
+    g.fillStyle = ink; halo(`2025 ${m.name}: ${s.toFixed(1)} mm`, xOf(Math.max(r, s)) + 22, top + 8);
+    g.font = '34px system-ui, sans-serif';
   }
 
   // Landings: a small ring where each ball meets its pile.
@@ -416,20 +417,33 @@ function drawMachine(id) {
 
 function draw() { if (galton) { MACHINES.rite.last = drawMachine('rite'); MACHINES.seed.last = drawMachine('seed'); } }
 
+// The comparison board and the status line, in plain words.
 function describe() {
   if (!galton) return;
-  if (!belief) return;
-  const n = landed.length, of = `${n.toLocaleString('en-GB')} of ${days.length.toLocaleString('en-GB')} real days${dryOnly ? ' as dry as 2025' : ''}`;
-  for (const [id, m] of Object.entries(MACHINES)) {
-    const { real, spec } = m.last || { real: [], spec: [] };
-    let t = n ? `After ${of}, heavy rain (${HEAVY} mm or more) came within three weeks ${chance(real)} % of the time in the record, and ${chance(spec)} % ${m.name}.` : 'The days are starting to fall.';
-    if (act && act.done) {
-      t += ` In 2025, ${real2025().toFixed(1)} mm fell on 13 September; ${m.name}, ${m.act().toFixed(1)} mm.`;
-      if (id === 'seed') t += ' The last flight was a week before that rain, so seeding could not touch it.';
-      if (id === 'rite') t += ' Whatever you believe, the blue drop stays where it fell.';
-    } else if (n && !queue.length && !falling.length) t += ' Now press Drop 2025.';
-    $(m.out).textContent = t;
-  }
+  if (!belief) { $('spec-status').textContent = 'Answer the question above the left graph to start.'; return; }
+  const n = landed.length, total = days.length, settled = !queue.length && !falling.length;
+  const R = MACHINES.rite.last || { real: [], spec: [] }, S = MACHINES.seed.last || { real: [], spec: [] };
+  const v = { real: chance(R.real), rite: chance(R.spec), seed: chance(S.spec) };
+  const sign = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
+  const bar = (id, x, d) => { $(`${id}-bar`).style.width = (n ? x : 0) + '%'; $(id).textContent = n ? `${x} %` + (d ? ` (${sign(x - v.real)})` : '') : '–'; };
+  for (const k of ['rite', 'seed']) { bar(`cmp-${k}-real`, v.real, false); bar(`cmp-${k}`, v[k], true); }
+  const dry = dryOnly ? ' as dry as 2025' : '';
+  $('spec-status').textContent = act && act.done ? '2025 has landed.'
+    : act ? '2025 is falling…'
+    : settled ? `All ${total.toLocaleString('en-GB')} days${dry} have fallen. Now drop the real 2025.`
+    : `${n.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} days${dry} have fallen…`;
+
+  const dr = v.rite - v.real, ds = v.seed - v.real;
+  $('cmp-say').textContent = !n ? ''
+    : !settled ? 'The bigger the gap between a white bar and the blue bar, the bigger the effect.'
+    : ritePower === 0 ? `You gave the rite no power, so its sky is the real one rolled again. Seeding, with the agencies’ own figures, moves it ${sign(ds)} points.`
+    : dr > ds ? `In your sky the rite changes more than the aircraft: ${sign(dr)} points against ${sign(ds)}. You set the rite’s strength. The agencies’ own figures set seeding’s.`
+    : `Here the aircraft changes as much as the rite, or more: ${sign(ds)} points against ${sign(dr)}.`;
+
+  if (act && act.done) {
+    const r = real2025().toFixed(1), a = MACHINES.rite.act().toFixed(1), b = MACHINES.seed.act().toFixed(1);
+    $('cmp-2025').innerHTML = `<strong>13 September 2025:</strong> <span style="color:#2a78d6">${r} mm really fell</span>. If the rite worked: ${a} mm. If seeding worked: ${b} mm, because the last flight was a week before. <strong>Your answer doesn’t change what really happened.</strong>`;
+  } else $('cmp-2025').textContent = '';
 }
 
 // The belief question.
@@ -441,14 +455,9 @@ function choose(key, remember = true) {
   MACHINES.rite.model.clear();
   document.querySelectorAll('[data-belief]').forEach(b => b.setAttribute('aria-pressed', b.dataset.belief === key));
   $('belief-ask').hidden = true; $('belief-said').hidden = false;
-  $('belief-answer').textContent = belief.label;
   $('spec-rite-lead').textContent = belief.power
-    ? `You believe in the rite ${belief.label}, so in this sky it gives each dry day a ${belief.power} % chance of rain. Move the slider to change your mind.`
-    : 'You do not believe a rite can bring rain, so in this sky it does nothing. Move the slider to see what belief would add.';
-  $('spec-seed-lead').textContent = 'Aircraft can only seed clouds that are already raining. This sky uses the agencies’ own numbers.';
-  const wrap = $('spec-skies'), first = $(belief.lead === 'rite' ? 'sky-rite' : 'sky-seed'), second = $(belief.lead === 'rite' ? 'sky-seed' : 'sky-rite');
-  wrap.append(first, second);
-  wrap.hidden = false;
+    ? `You believe in the rite ${belief.label}, so in this sky it gives each dry day a ${belief.power} % chance of rain. Use the slider to try other values.`
+    : 'You do not believe a rite can bring rain, so in this sky it does nothing. Use the slider to try other values.';
   draw(); describe();
   if (inView) go();
 }
