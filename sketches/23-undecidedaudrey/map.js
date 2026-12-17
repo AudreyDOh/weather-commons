@@ -235,7 +235,7 @@ function drawBase(terrain, places) {
     if (p.kind === 'ritual') { m.fillStyle = paper; m.fill(); m.lineWidth = 2; m.stroke(); m.lineWidth = 1; }
     else { m.fillStyle = ink; m.fill(); }
     m.fillStyle = ink;
-    const label = `${p.name} ${p.ko}`;
+    const label = p.name;
     const right = p.id === 'pass' || p.id === 'gn_station' || p.id === 'yongpyong';
     m.textAlign = right ? 'left' : 'right';
     text(label, px0 + (right ? 10 : -10), py0 + (p.id === 'shrine' ? -8 : 5));

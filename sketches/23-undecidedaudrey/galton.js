@@ -1,5 +1,5 @@
 // Two speculative skies over Daegwallyeong. Each drop is a real day (data/galton.json). Its three
-// weeks of real weather (data/days.json) are rolled again, one day at a time, as if an ask had worked:
+// weeks of real weather (data/days.json) are rolled again, one day at a time, under two assumed interventions:
 //
 //   If the rite worked     a dry day turns rainy with chance P, taking the rain of a real rainy day
 //                          from the same season; a rainy day gets P more. P is a slider: no one has
@@ -47,10 +47,10 @@ const RITE_DATE = '2025-08-23', FLIGHTS_FROM = '2025-08-26', FLIGHTS_TO = '2025-
 const FLIGHT_AREA = { lon: 128.95, lat: 37.78, rx: 150, ry: 110 };
 
 const BELIEFS = {
-  none:   { label: 'not at all', power: 0,  strong: 'record' },
-  little: { label: 'a little', power: 5,  strong: 'record' },
-  quite:  { label: 'quite a lot', power: 15, strong: 'speculative' },
-  fully:  { label: 'completely', power: 40, strong: 'speculative' },
+  none:   { power: 0,  strong: 'record' },
+  little: { power: 5,  strong: 'record' },
+  quite:  { power: 15, strong: 'speculative' },
+  fully:  { power: 40, strong: 'speculative' },
 };
 
 let galton, years, terrain, places, pool = [], days = [], queue = [], falling = [], landed = [];
@@ -104,9 +104,9 @@ const seed2025 = () => seedWorld(RITE_DATE, offset(RITE_DATE, FLIGHTS_FROM), off
 
 const memo = f => { const c = new Map(); const m = date => { if (!c.has(date)) c.set(date, f(date)); return c.get(date); }; m.clear = () => c.clear(); return m; };
 const MACHINES = {
-  rite: { model: memo(riteWorld), act: rite2025, name: 'if the rite worked', title: 'If the rite worked',
+  rite: { model: memo(riteWorld), act: rite2025, name: 'Rain ritual', title: 'Daegwallyeong Pass',
           origin: () => { const s = places.find(p => p.id === 'shrine'); return [mx(s.lon), my(s.lat)]; } },
-  seed: { model: memo(date => seedWorld(date)), act: seed2025, name: 'if seeding worked', title: 'If seeding worked',
+  seed: { model: memo(date => seedWorld(date)), act: seed2025, name: 'Cloud seeding', title: 'Gangneung coast',
           origin: big => { if (big) return [mx(FLIGHT_AREA.lon), my(FLIGHT_AREA.lat)]; const a = Math.random() * 2 * Math.PI, r = Math.sqrt(Math.random());
             return [mx(FLIGHT_AREA.lon) + Math.cos(a) * r * FLIGHT_AREA.rx, my(FLIGHT_AREA.lat) + Math.sin(a) * r * FLIGHT_AREA.ry]; } },
 };
@@ -161,14 +161,14 @@ function drawMap(id) {
       g.fillStyle = paper; g.fill(); g.lineWidth = id === 'rite' ? 4 : 2; g.stroke(); g.lineWidth = 1; g.fillStyle = ink;
     } else { g.arc(x, y, 6, 0, 2 * Math.PI); g.fill(); }
     g.textAlign = p.id === 'hoenggye' ? 'right' : 'left';
-    halo(`${p.name} ${p.ko}`, x + (p.id === 'hoenggye' ? -16 : 18), y + (p.id === 'shrine' ? -12 : p.id === 'pass' ? 30 : 8));
+    halo(p.id === 'shrine' ? 'Daegwallyeong shrine' : p.name, x + (p.id === 'hoenggye' ? -16 : 18), y + (p.id === 'shrine' ? -12 : p.id === 'pass' ? 30 : 8));
   }
   // The flight area, approximate.
   g.save(); g.setLineDash([10, 8]); g.lineWidth = id === 'seed' ? 3 : 1.5; g.globalAlpha = id === 'seed' ? 1 : 0.4;
   g.beginPath(); g.ellipse(mx(FLIGHT_AREA.lon), my(FLIGHT_AREA.lat), FLIGHT_AREA.rx, FLIGHT_AREA.ry, 0, 0, 2 * Math.PI); g.stroke(); g.restore();
   g.textAlign = 'left';
   g.globalAlpha = id === 'seed' ? 1 : 0.4;
-  halo('flight area, approximate', mx(FLIGHT_AREA.lon) - 120, my(FLIGHT_AREA.lat) - FLIGHT_AREA.ry - 14);
+  halo('Approx. flight area', mx(FLIGHT_AREA.lon) - 120, my(FLIGHT_AREA.lat) - FLIGHT_AREA.ry - 14);
   g.globalAlpha = 1;
   // Scale and north.
   const km10 = 10 / (111.32 * Math.cos(37.7 * Math.PI / 180)) / (MAP.east - MAP.west) * W;
@@ -196,7 +196,7 @@ function restart() {
   days = dryOnly ? galton.drops.filter(d => d.prior <= cut) : galton.drops;
   queue = shuffled(days); falling = []; landed = []; pops = []; act = null; launched = 0; due = 0;
   if (still) { landed = queue; queue = []; }
-  $('spec-act').disabled = !still;
+  $('spec-act').disabled = !still || !belief;
   draw(); describe();
 }
 
@@ -370,7 +370,7 @@ function drawMachine(id) {
   }
   g.textAlign = 'left'; g.fillText('← less rain', LEFT, AXIS_Y + 80);
   g.textAlign = 'right'; g.fillText('more rain →', RIGHT, AXIS_Y + 80);
-  g.textAlign = 'center'; g.globalAlpha = 0.7; g.fillText('most rain in one day, within 3 weeks', W / 2, AXIS_Y + 80); g.globalAlpha = 1;
+  g.textAlign = 'center'; g.globalAlpha = 0.7; g.fillText('Maximum daily rainfall over 21 days', W / 2, AXIS_Y + 80); g.globalAlpha = 1;
   g.save(); g.setLineDash([3, 6]); g.globalAlpha = 0.5;
   g.beginPath(); g.moveTo(xOf(HEAVY), STRIP + 10); g.lineTo(xOf(HEAVY), AXIS_Y); g.stroke(); g.restore();
 
@@ -384,8 +384,8 @@ function drawMachine(id) {
     g.beginPath(); g.moveTo(xOf(s), top + 14); g.lineTo(xOf(s), AXIS_Y); g.stroke();
     g.lineWidth = 1; g.textAlign = 'left';
     g.font = 'bold 36px system-ui, sans-serif';
-    g.fillStyle = realLine; halo(`2025 really: ${r.toFixed(1)} mm`, xOf(Math.max(r, s)) + 22, top + 58);
-    g.fillStyle = ink; halo(`2025 ${m.name}: ${s.toFixed(1)} mm`, xOf(Math.max(r, s)) + 22, top + 8);
+    g.fillStyle = realLine; halo(`2025 record · ${r.toFixed(1)} mm`, xOf(Math.max(r, s)) + 22, top + 58);
+    g.fillStyle = ink; halo(`${m.name} · ${s.toFixed(1)} mm`, xOf(Math.max(r, s)) + 22, top + 8);
     g.font = '34px system-ui, sans-serif';
   }
 
@@ -420,44 +420,47 @@ function draw() { if (galton) { MACHINES.rite.last = drawMachine('rite'); MACHIN
 // The comparison board and the status line, in plain words.
 function describe() {
   if (!galton) return;
-  if (!belief) { $('spec-status').textContent = 'Answer the question above the left graph to start.'; return; }
+  if (!belief) { $('spec-status').textContent = 'Select a response under “Rain ritual” to begin.'; return; }
   const n = landed.length, total = days.length, settled = !queue.length && !falling.length;
   const R = MACHINES.rite.last || { real: [], spec: [] }, S = MACHINES.seed.last || { real: [], spec: [] };
   const v = { real: chance(R.real), rite: chance(R.spec), seed: chance(S.spec) };
   const sign = d => (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d);
-  const bar = (id, x, d) => { $(`${id}-bar`).style.width = (n ? x : 0) + '%'; $(id).textContent = n ? `${x} %` + (d ? ` (${sign(x - v.real)})` : '') : '–'; };
+  const bar = (id, x, d) => { $(`${id}-bar`).style.width = (n ? x : 0) + '%'; $(id).textContent = n ? `${x}%` + (d ? ` (${sign(x - v.real)} pts)` : '') : '–'; };
   for (const k of ['rite', 'seed']) { bar(`cmp-${k}-real`, v.real, false); bar(`cmp-${k}`, v[k], true); }
-  const dry = dryOnly ? ' as dry as 2025' : '';
-  $('spec-status').textContent = act && act.done ? '2025 has landed.'
-    : act ? '2025 is falling…'
-    : settled ? `All ${total.toLocaleString('en-GB')} days${dry} have fallen. Now drop the real 2025.`
-    : `${n.toLocaleString('en-GB')} of ${total.toLocaleString('en-GB')} days${dry} have fallen…`;
+  const count = total.toLocaleString('en-US');
+  $('spec-status').textContent = act && act.done ? 'Day 21 · September 13, 2025'
+    : act ? 'August 23, 2025'
+    : settled ? `1940–2024 · ${count} dates`
+    : `${n.toLocaleString('en-US')} of ${count} dates`;
 
-  const dr = v.rite - v.real, ds = v.seed - v.real;
-  $('cmp-say').textContent = !n ? ''
-    : !settled ? 'The bigger the gap between a white bar and the blue bar, the bigger the effect.'
-    : ritePower === 0 ? `You gave the rite no power, so its sky is the real one rolled again. Seeding, with the agencies’ own figures, moves it ${sign(ds)} points.`
-    : dr > ds ? `In your sky the rite changes more than the aircraft: ${sign(dr)} points against ${sign(ds)}. You set the rite’s strength. The agencies’ own figures set seeding’s.`
-    : `Here the aircraft changes as much as the rite, or more: ${sign(ds)} points against ${sign(dr)}.`;
-
+  const say = $('cmp-say'), year = $('cmp-2025');
   if (act && act.done) {
+    const previous = Math.max(...after(RITE_DATE, WAIT - 1).rain).toFixed(1);
     const r = real2025().toFixed(1), a = MACHINES.rite.act().toFixed(1), b = MACHINES.seed.act().toFixed(1);
-    $('cmp-2025').innerHTML = `<strong>13 September 2025:</strong> <span style="color:#2a78d6">${r} mm really fell</span>. If the rite worked: ${a} mm. If seeding worked: ${b} mm, because the last flight was a week before. <strong>Your answer doesn’t change what really happened.</strong>`;
-  } else $('cmp-2025').textContent = '';
+    say.textContent = `In the first twenty days following the ritual, the highest daily rainfall over Daegwallyeong was ${previous} mm. On the twenty-first day, September 13, it reached ${r} mm.`;
+    year.textContent = `The corresponding three-week maximum is ${a} mm in the ritual simulation and ${b} mm in the cloud seeding simulation. The last flight took place a week before the heaviest rain.`;
+  } else {
+    year.textContent = '';
+    if (!settled || act) { say.textContent = ''; return; }
+    // Count crossings before rounding the percentages in the bars.
+    const crossings = sky => sky.spec.filter((mm, i) => mm >= HEAVY && sky.real[i] < HEAVY).length;
+    say.textContent = `Of the three-week periods that fell below the ${HEAVY} mm daily threshold in the historical record, ${crossings(R)} reach it in the ritual simulation and ${crossings(S)} in the cloud seeding simulation.`;
+  }
 }
 
 // The belief question.
 function choose(key, remember = true) {
   belief = BELIEFS[key];
+  $('spec-roll').disabled = $('spec-power').disabled = $('spec-dry').disabled = false;
+  if (still && !act) $('spec-act').disabled = false;
   if (remember) { try { localStorage.setItem('23-belief', key); } catch (e) { /* not remembered */ } }
   ritePower = belief.power / 100;
-  $('spec-power').value = belief.power; $('spec-power-out').textContent = `${belief.power} %`;
+  $('spec-power').value = belief.power; $('spec-power-out').textContent = `${belief.power}%`;
   MACHINES.rite.model.clear();
   document.querySelectorAll('[data-belief]').forEach(b => b.setAttribute('aria-pressed', b.dataset.belief === key));
   $('belief-ask').hidden = true; $('belief-said').hidden = false;
-  $('spec-rite-lead').textContent = belief.power
-    ? `You believe in the rite ${belief.label}, so in this sky it gives each dry day a ${belief.power} % chance of rain. Use the slider to try other values.`
-    : 'You do not believe a rite can bring rain, so in this sky it does nothing. Use the slider to try other values.';
+  const answer = document.querySelector('[data-belief][aria-pressed="true"]').textContent;
+  $('spec-rite-lead').textContent = `${answer} · Initial value ${belief.power}%`;
   draw(); describe();
   if (inView) go();
 }
@@ -467,24 +470,25 @@ $('belief-again').addEventListener('click', () => { $('belief-ask').hidden = fal
 
 $('spec-power').addEventListener('input', e => {
   ritePower = +e.target.value / 100;
-  $('spec-power-out').textContent = `${e.target.value} %`;
+  $('spec-power-out').textContent = `${e.target.value}%`;
   MACHINES.rite.model.clear(); draw(); describe();
 });
 $('spec-roll').addEventListener('click', () => {
-  rollSeed.rite++; rollSeed.seed++; MACHINES.rite.model.clear(); MACHINES.seed.model.clear(); draw(); describe();
+  rollSeed.rite++; rollSeed.seed++;
+  $('iteration').textContent = `Simulation ${rollSeed.rite.toLocaleString('en-US')}`;
+  MACHINES.rite.model.clear(); MACHINES.seed.model.clear(); draw(); describe();
 });
 $('spec-act').addEventListener('click', () => {
   if (act) return;
   act = { done: false }; $('spec-act').disabled = true;
   const a = galton.acts[0], day = { date: RITE_DATE, mm: real2025(), wdir: a.wdir, wspd: a.wspd };
   if (still) { act.done = true; draw(); describe(); return; }
-  launch(day, true);
+  launch(day, true); describe();
   go();
 });
 $('spec-dry').addEventListener('click', e => {
   dryOnly = !dryOnly;
   e.target.setAttribute('aria-pressed', dryOnly);
-  e.target.textContent = dryOnly ? 'All days' : 'Only days as dry as 2025';
   restart(); go();
 });
 })();
