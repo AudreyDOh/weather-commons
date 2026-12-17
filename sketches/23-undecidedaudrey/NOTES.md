@@ -112,3 +112,7 @@ English:
 - 2026-11-16: added the Galton sky for Daegwallyeong (`tools/galton.py`, `data/galton.json`, `galton.js`), placed before the 72 skies.
 - 2026-11-18: added the zoom into 13 September 2025 (`tools/zoom.py`, `data/zoom.json`, `zoom.js`): hourly ERA5 rain as raindrops, a gauge, one drop in eleven hollow as a 10 % share, and a world-view switch.
 - 2026-11-18: slowed the Galton sky so it reads calmer: drops fall about three times slower, one day every three frames (about 20 a second, under two minutes for all 2,040; "Fill the board" skips ahead), flippers turn gently.
+
+- 2026-12-15 — Rewrote the English text of the two skies in Audrey’s voice. The visitor chooses a phrase, the artist assigns a number, and “Ask again” counts how often we repeat the gesture, even when rounded results stay the same. The count lasts until the page reloads. The 2025 result now shows how the daily maximum changes between day 20 and day 21. Kept the existing title, data, models and motion. Map labels use English or romanised names.
+
+- 2026-12-15 — Retitled the work *The Rain That Would Have Fallen*. Revised the English work description, response options, simulation captions and research archive in the third person, following Audrey’s published project descriptions. The text now describes how a response affects the visibility of the historical record on both maps. Moved methods and sources into expandable sections. The data, model parameters and motion are unchanged.

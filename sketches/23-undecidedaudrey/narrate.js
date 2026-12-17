@@ -123,10 +123,10 @@ function drawSkies(data) {
       g.globalAlpha = 0.3; g.beginPath(); g.moveTo(pad.left, py(p)); g.lineTo(W - pad.right, py(p)); g.stroke(); g.globalAlpha = 1;
       g.fillText(`${Math.round(p * 100)} %`, pad.left - 12, py(p) + 7);
     }
-    g.fillText('rain anyway (P₀)', pad.left - 12, py(0.75) + 7);
+    g.fillText('historical frequency (P₀)', pad.left - 12, py(0.75) + 7);
     g.save(); g.setLineDash([6, 6]);
     g.beginPath(); g.moveTo(pad.left, py(0.2)); g.lineTo(W - pad.right, py(0.2)); g.stroke(); g.restore();
-    g.fillText('unusual below 20 %', W - pad.right - 8, py(0.2) + 28);
+    g.fillText('20% threshold', W - pad.right - 8, py(0.2) + 28);
     g.textAlign = 'left';
 
     skies.forEach((k, i) => {
@@ -150,11 +150,11 @@ function drawSkies(data) {
     g.textAlign = 'left';
 
     const hap = skies.filter(k => k.happened), rare = hap.filter(k => k.p0 < 0.2);
-    const label = act === 'rite' ? 'the rite (23 August)' : 'the first named flight (1 September)';
+    const label = act === 'rite' ? 'the ritual on August 23' : 'the first documented flight on September 1';
     $('skies-out').innerHTML = hover >= 0
-      ? `<strong>This sky:</strong> ${describe(skies[hover])}. Rain anyway: ${Math.round(skies[hover].p0 * 100)} %. After ${label}: ${skies[hover].happened ? 'it rained' : 'it did not'}.`
-      : `After ${label}, rain came in <strong>${hap.length} of ${skies.length}</strong> skies and not in the other ${skies.length - hap.length}. `
-        + `It was unusual (below 20 %) in <strong>${rare.length}</strong>` + (rare.length ? `: ${rare.map(describe).join('; ')}.` : '.');
+      ? `<strong>${describe(skies[hover])}.</strong> Historical frequency · ${Math.round(skies[hover].p0 * 100)}%. The rainfall following ${label} ${skies[hover].happened ? 'met' : 'fell short of'} this threshold.`
+      : `Rainfall following ${label} met <strong>${hap.length} of ${skies.length}</strong> definitions. <strong>${rare.length}</strong> of these had a historical frequency below 20%.`
+        + rare.map(k => `<br>${describe(k)}.`).join('');
   }
 
   canvas.addEventListener('mousemove', ev => {

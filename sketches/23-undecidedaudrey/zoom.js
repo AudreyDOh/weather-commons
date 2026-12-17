@@ -1,7 +1,5 @@
-// The zoom: the rain of 13 September 2025, the day both 2025 drops landed on, replayed hour by
-// hour (data/zoom.json, tools/zoom.py). Each raindrop stands for 0.1 mm. If an ask had added 10 %,
-// one drop in eleven would be its share; in the simulation those drops are hollow. "As the world
-// sees it" fills them in, because rain on the ground carries no mark of where it came from.
+// September 13, 2025. One drop represents 0.1 mm. One in eleven drops is marked
+// to represent the contribution of a hypothetical 10% increase in rainfall.
 // Hourly amounts are reanalysed. Drop sizes (Marshall–Palmer) and fall speeds (Atlas et al. 1973)
 // are modelled; which drops are hollow is random.
 
@@ -16,7 +14,7 @@ const $ = id => document.getElementById(id);
 
 const MM_PER_DROP = 0.1;
 const EFFECT = 0.10;
-const SHARE = EFFECT / (1 + EFFECT);   // of the rain that fell, the part a 10 % ask would add
+const SHARE = EFFECT / (1 + EFFECT);   // share of the total attributed to the simulated increase
 const SECONDS_PER_HOUR = 1.2;          // playback: one hour of rain in 1.2 seconds
 const GROUND = H - 70;
 const SKY = { left: 40, right: 880 };
@@ -135,13 +133,13 @@ function draw() {
 function describe() {
   const total = landedMm, share = hollowLanded * MM_PER_DROP;
   $('zoom-out').textContent = worldView
-    ? `${total.toFixed(1)} mm has fallen. Every drop looks the same. Nothing in the gauge says which part, if any, came from the rite or the aircraft.`
-    : `${total.toFixed(1)} mm has fallen. In the simulation, ${share.toFixed(1)} mm of it is marked as the share a 10 % ask would add: one drop in eleven, chosen at random. Switch to the world’s view to see what a rain gauge sees.`;
+    ? `Accumulated rainfall · ${total.toFixed(1)} mm`
+    : `Accumulated rainfall · ${total.toFixed(1)} mm. Hollow circles account for ${share.toFixed(1)} mm of this total.`;
 }
 
 $('zoom-view').addEventListener('click', e => {
   worldView = !worldView;
-  e.target.textContent = worldView ? 'As the simulation sees it' : 'As the world sees it';
+  e.target.textContent = worldView ? 'Show simulated contribution' : 'Hide simulated contribution';
   e.target.setAttribute('aria-pressed', worldView);
   draw(); describe();
 });
